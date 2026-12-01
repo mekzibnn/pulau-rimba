@@ -36,7 +36,7 @@ const Main = {
     };
     this.raf = requestAnimationFrame(loop);
     if (selftest) setTimeout(() => this.runSelfTest(), 600);
-    window.__game = { Game, Player, Wolves, World, Crafting, CFG };
+    window.__game = { Game, Player, Wolves, World, Crafting, CFG, Boss, Farming, Biomes, FX };
   },
 
   frame(dt) {
@@ -158,6 +158,33 @@ const Main = {
       check('memancing dapat ikan', Crafting.count('fish') >= 1);
       Player.hunger = 50;
       check('makan ikan +lapar', Crafting.eat('fish') && Player.hunger > 50);
+      // 7d. Bos + kebun + biom v3.
+      Game.day = 3;
+      Boss.spawn();
+      check('bos beruang muncul malam hari 3', !!Boss.bear && Boss.bear.hp === CFG.bossHp);
+      Boss.bear.x = Player.x + 60; Boss.bear.y = Player.y;
+      let guard3 = 0;
+      while (Boss.bear && guard3++ < 40) { Player.face = angleTo(Player.x, Player.y, Boss.bear.x, Boss.bear.y); Player.attackCd = 0; Player.tryAttack(); Boss.hitFromPlayer(); }
+      check('bos bisa dibunuh tombak', !Boss.bear && Boss.defeated);
+      check('bos menjatuhkan 6 daging', Crafting.count('meat') >= 6);
+      check('kebun bisa dibuat', Crafting.craft(RECIPES[7]) && Farming.plots.length === 1);
+      const plot = Farming.plots[0];
+      Player.x = plot.x; Player.y = plot.y + 40;
+      Crafting.inv.berry = 1;
+      Input.sim = { keys: { e: true }, mouseX: 640, mouseY: 360, mouseDown: false };
+      for (let i = 0; i < 60 * 3; i++) Game.update(1 / 60);
+      Input.sim = null;
+      check('benih tertanam', plot.stage >= 1);
+      plot.growAt = Game.timeSec - 1; plot.stage = 2;
+      Farming.update(1 / 60);
+      check('tanaman tumbuh jadi siap panen', plot.stage === 3);
+      Input.sim = { keys: { e: true }, mouseX: 640, mouseY: 360, mouseDown: false };
+      for (let i = 0; i < 60 * 3; i++) Game.update(1 / 60);
+      Input.sim = null;
+      check('panen dapat 3 buah', Crafting.count('berry') >= 3);
+      check('biom hutan lebat di timur', Biomes.zoneAt(2200, 900) === 'Hutan Lebat');
+      check('biom padang di tengah', Biomes.zoneAt(1300, 900) === 'Padang Rimba');
+      check('biom pantai di selatan', Biomes.zoneAt(1300, 1750) === 'Pantai');
       // 8. Menang di fajar hari 4.
       Game.day = 3; Game.timeOfDay = 0.99;
       for (let i = 0; i < 60 * 3; i++) Game.update(1 / 60);

@@ -28,13 +28,18 @@ const Game = {
     { id: 'dawn2', text: 'Bertahanlah sampai pagi Hari 2' },
     { id: 'shelter', text: 'Bangun Shelter — tekan C lalu pilih resep' },
     { id: 'fish', text: 'Pancing 1 Ikan di danau — butuh Pancingan (C), tahan E di tepi danau' },
+    { id: 'boss', text: 'Kalahkan Beruang Bromo di malam Hari 3 — dia besar & menyeruduk!' },
     { id: 'win', text: 'Bertahan 3 malam! Menang di fajar Hari 4' },
   ],
 
   newRun() {
     World.build();
+    Biomes.apply();
     Wolves.reset();
     Snakes.reset();
+    Boss.reset();
+    Farming.reset();
+    FX.reset();
     Fishing.reset();
     Crafting.reset();
     Player.reset(CFG.worldWidth / 2, CFG.worldHeight / 2);
@@ -65,7 +70,8 @@ const Game = {
     if (cur.id === 'wood' && Crafting.count('wood') >= 5) this.objectiveDone('wood');
     if (cur.id === 'dawn2' && this.day >= 2) this.objectiveDone('dawn2');
     if (cur.id === 'fish' && Crafting.count('fish') >= 1) this.objectiveDone('fish');
-    if (cur.id === 'win' && this.day >= CFG.winDay) this.winGame();
+    if (cur.id === 'boss' && Boss.defeated) this.objectiveDone('boss');
+    if (this.day >= CFG.winDay) this.winGame();
   },
 
   winGame() {
@@ -153,6 +159,10 @@ const Game = {
     if (prevT < CFG.nightStart && this.timeOfDay >= CFG.nightStart) {
       Wolves.spawnTimer = Math.min(Wolves.spawnTimer, 4); // malam tiba: ancaman langsung terasa
     }
+    // Malam Hari 3: Beruang Bromo datang.
+    if (this.day === CFG.bossSpawnDay && prevT < CFG.duskStart && this.timeOfDay >= CFG.duskStart) {
+      Boss.warn();
+    }
     const phase = phaseOf(this.timeOfDay);
     const isNight = phase === 'night' || phase === 'dusk';
 
@@ -161,16 +171,20 @@ const Game = {
     World.update(dt, this.timeSec);
     Wolves.update(dt, isNight);
     Snakes.update(dt, isNight);
+    Boss.update(dt, isNight);
+    Farming.update(dt);
+    FX.update(dt);
     Fishing.update(dt);
 
     // Serang dengan klik / spasi.
     if ((Input.isMouseDown() || Input.down(' ')) && Player.tryAttack()) {
-      const hits = Wolves.hitFromPlayer() + Snakes.hitFromPlayer();
+      const hits = Wolves.hitFromPlayer() + Snakes.hitFromPlayer() + Boss.hitFromPlayer();
       if (hits > 0) this.kills += hits;
       else AudioSys.noise(0.05, 0.08, 1800);
     }
-    // Mengumpulkan dengan E.
-    const g = Player.gather(dt, this.timeSec);
+    // Tanam/panen di bedeng dulu (E), kalau tidak ada bedeng baru mengumpulkan.
+    const fg = Farming.interact(dt);
+    const g = fg || Player.gather(dt, this.timeSec);
     if (g) this.addFloatText(Player.x, Player.y - 44, g, '#ffe9a8');
 
     // Tombol: C craft, 1/2/3 makan, F isi bahan bakar api, P pause, M mute.
@@ -221,22 +235,37 @@ const Game = {
       this.state = 'gameover';
       return;
     }
+    if (shot === 'win') {
+      this.newRun();
+      this.day = 4;
+      Player.hp = 71; Player.hunger = 58;
+      Crafting.inv = { wood: 6, stone: 3, berry: 5, meat: 6, cooked: 1, fish: 0 };
+      Boss.defeated = true;
+      Farming.plots.push({ x: Player.x + 80, y: Player.y + 60, stage: 1, growAt: 99999, progress: 0 });
+      this.state = 'win';
+      return;
+    }
     this.newRun();
     if (shot === 'cover') {
-      this.timeOfDay = 0.47; // senja: langit jingga, api menyala, serigala datang
-      this.day = 1;
+      this.timeOfDay = 0.47; // senja Hari 3: langit jingga, api menyala, beruang datang
+      this.day = 3;
       Crafting.inv = { wood: 12, stone: 8, berry: 6, meat: 2, cooked: 2, fish: 1 };
-      Player.hasSpear = true; Player.hasAxe = true;
+      Player.hasSpear = true; Player.hasAxe = true; Player.hasRod = true;
       Player.hp = 82; Player.hunger = 64;
-      Player.x = CFG.worldWidth / 2; Player.y = CFG.worldHeight / 2;
+      Player.x = 1750; Player.y = 900; // tepi Hutan Lebat: pinus rapat di kanan
       World.fires.push({ x: Player.x + 90, y: Player.y + 60, fuel: 100, lit: true });
       World.shelters.push({ x: Player.x - 150, y: Player.y + 90 });
+      Farming.plots.push({ x: Player.x - 90, y: Player.y + 170, stage: 3, growAt: 0, progress: 0 });
+      Farming.plots.push({ x: Player.x - 30, y: Player.y + 180, stage: 2, growAt: 99999, progress: 0 });
+      Boss.warned = true;
+      Boss.spawn();
+      if (Boss.bear) { Boss.bear.x = Player.x + 380; Boss.bear.y = Player.y - 60; }
       Wolves.spawn(Player.x - 260, Player.y - 120);
       Wolves.spawn(Player.x + 300, Player.y + 40);
       Snakes.spawn(Player.x - 210, Player.y + 140);
-      this.objectiveIndex = 3;
-      this.log('Senja tiba — serigala keluar malam ini. Nyalakan api!');
-      this.log('Tombak dibuat! Klik untuk menyerang dari jauh.');
+      this.objectiveIndex = 6;
+      this.log('⚠ BERUANG BROMO DATANG! Raksasa itu lapar — jaga jarak!');
+      this.log('Bedeng tanam berbuah — panen dengan E!');
       this.snapCamera();
     } else if (shot === 'night') {
       this.timeOfDay = 0.74; // malam gelap
@@ -246,6 +275,7 @@ const Game = {
       Player.hp = 66; Player.hunger = 41;
       Player.x = CFG.worldWidth / 2; Player.y = CFG.worldHeight / 2;
       World.fires.push({ x: Player.x + 70, y: Player.y + 50, fuel: 90, lit: true });
+      Farming.plots.push({ x: Player.x - 120, y: Player.y + 130, stage: 3, growAt: 0, progress: 0 });
       Wolves.spawn(Player.x - 190, Player.y - 60);
       Wolves.spawn(Player.x + 230, Player.y - 90);
       Wolves.spawn(Player.x + 120, Player.y + 170);

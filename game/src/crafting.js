@@ -31,6 +31,7 @@ const Crafting = {
     if (recipe.id === 'spear' && Player.hasSpear) return false;
     if (recipe.id === 'axe' && Player.hasAxe) return false;
     if (recipe.id === 'rod' && Player.hasRod) return false;
+    if (recipe.id === 'garden' && Farming.plots.length >= CFG.farmMaxPlots) return false;
     return true;
   },
 
@@ -64,6 +65,9 @@ const Crafting = {
     } else if (recipe.id === 'rod') {
       Player.hasRod = true;
       Game.log('Pancingan dibuat! Berdiri di tepi danau lalu tahan E.');
+    } else if (recipe.id === 'garden') {
+      Farming.plots.push({ x: Player.x + 60, y: Player.y + 44, stage: 0, growAt: 0, progress: 0 });
+      Game.log('Bedeng tanam dibuat! Tanam 1 Buah dengan E di dekatnya.');
     }
     Game.spawnParticles(Player.x, Player.y - 20, '#ffd23f', 10);
     return true;

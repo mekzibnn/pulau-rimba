@@ -56,6 +56,17 @@ const CFG = {
   snakeSpawnSec: 26,
   snakeMax: 2,
 
+  bossHp: 220,
+  bossSpeed: 95,
+  bossDamage: 18,
+  bossAttackCooldown: 1.4,
+  bossRadius: 34,
+  bossSpawnDay: 3,
+  bossMeatDrop: 6,
+
+  farmGrowSec: 45,       // detik antar tahap tumbuh bedeng
+  farmMaxPlots: 3,
+
   fishHunger: 30,
   fishCatchSec: 1.4,
 
@@ -122,6 +133,11 @@ const RECIPES = [
     id: 'rod', name: 'Pancingan', key: '7',
     desc: 'Pancing ikan di danau. Berdiri di tepi danau, tahan E.',
     cost: { wood: 2, stone: 1 }, needsFire: false, place: null,
+  },
+  {
+    id: 'garden', name: 'Bedeng Tanam', key: '8',
+    desc: 'Tanam 1 Buah (E), panen 3 Buah setelah tumbuh.',
+    cost: { wood: 4, stone: 2 }, needsFire: false, place: 'garden',
   },
 ];
 

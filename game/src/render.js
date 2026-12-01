@@ -74,7 +74,10 @@ const Render = {
       this.drawEntities();
       Snakes.draw();
       Fishing.draw();
+      Boss.draw();
+      Farming.draw();
       this.drawParticles();
+      FX.draw();
       this.drawLighting();
       this.drawWeather();
       this.drawDangerArrows();
@@ -82,6 +85,7 @@ const Render = {
     }
     c.restore();
     if (Game.state === 'playing' || Game.state === 'paused') this.drawHUD();
+    if (Game.state === 'playing') Boss.drawBar();
     if (Crafting.panelOpen && Game.state === 'playing') this.drawCraftPanel();
     if (Game.state === 'title') this.drawTitle();
     if (Game.state === 'paused') this.drawPaused();
@@ -128,6 +132,7 @@ const Render = {
     for (const f of World.fires) {
       if (this.onScreen(f.x, f.y)) this.drawFire(f.x - cam.x, f.y - cam.y, f);
     }
+    Biomes.drawLabels();
   },
 
   drawTree(x, y, s, t, variant) {
@@ -463,7 +468,7 @@ const Render = {
     const icon = ph === 'night' ? '🌙' : ph === 'dusk' ? '🌇' : ph === 'dawn' ? '🌅' : '☀️';
     const label = ph === 'night' ? 'MALAM' : ph === 'dusk' ? 'SENJA' : ph === 'dawn' ? 'FAJAR' : 'SIANG';
     this.text(icon + '  Hari ' + Game.day + ' — ' + label, CFG.canvasWidth - 139, 36, 19, '#ffe9a8', 'center');
-    this.text(formatClock(Game.timeOfDay) + '  ·  ' + (ph === 'night' ? 'Serigala berkeliaran!' : 'Aman untuk mengumpulkan'), CFG.canvasWidth - 139, 64, 13, '#fff', 'center');
+    this.text(formatClock(Game.timeOfDay) + '  ·  ' + Biomes.zoneAt(Player.x, Player.y), CFG.canvasWidth - 139, 64, 13, '#fff', 'center');
     const threatCount = Wolves.list.length + Snakes.list.length;
     this.text('Ancaman: ' + threatCount + ' di dekatmu', CFG.canvasWidth - 139, 90, 13, threatCount ? '#ff9a90' : '#bfe8b0', 'center');
     // Objektif.
@@ -555,12 +560,12 @@ const Render = {
     this.text('🌴 PULAU RIMBA 🌴', CFG.canvasWidth / 2, 150, 64, '#ffe9a8', 'center');
     this.text('SURVIVAL — Bertahanlah Sampai Fajar', CFG.canvasWidth / 2, 205, 26, '#fff', 'center');
     this.text('Terdampar sendirian. Siang kumpulkan kayu, batu & buah —', CFG.canvasWidth / 2, 258, 18, '#e8f5d8', 'center');
-    this.text('siang ular bersembunyi di semak, malam serigala datang.', CFG.canvasWidth / 2, 284, 18, '#e8f5d8', 'center');
-    this.text('Bertahan 3 malam sampai fajar Hari 4 untuk menang!', CFG.canvasWidth / 2, 310, 18, '#ffd23f', 'center');
+    this.text('siang ular di semak, malam serigala — dan Beruang Bromo di Hari 3.', CFG.canvasWidth / 2, 284, 18, '#e8f5d8', 'center');
+    this.text('Tanam kebun, lawan beruang, bertahan sampai fajar Hari 4!', CFG.canvasWidth / 2, 310, 18, '#ffd23f', 'center');
     this.bigButton('▶  MULAI PETUALANGAN  (Enter)', CFG.canvasWidth / 2, 390, 420, 62, 'start');
     this.panel(CFG.canvasWidth / 2 - 390, 450, 780, 132, 'rgba(18,26,16,0.8)');
     this.text('WASD / Panah — Bergerak        Mouse — Arah hadap & Klik — Serang', CFG.canvasWidth / 2, 478, 15, '#fff', 'center');
-    this.text('Tahan E — Kumpulkan / pancing ikan di danau        C — Crafting (api, tombak, kapak, shelter, pancingan)', CFG.canvasWidth / 2, 506, 15, '#fff', 'center');
+    this.text('Tahan E — Kumpulkan / pancing ikan di danau / tanam & panen di bedeng', CFG.canvasWidth / 2, 506, 15, '#fff', 'center');
     this.text('1 — Makan buah    2 — Daging panggang    3 — Daging mentah (putus asa)', CFG.canvasWidth / 2, 534, 15, '#fff', 'center');
     this.text('F — Isi bahan bakar api (3 Kayu)     P — Jeda     M — Suara', CFG.canvasWidth / 2, 562, 15, '#fff', 'center');
   },
@@ -598,6 +603,7 @@ const Render = {
     this.text('Serigala dikalahkan: ' + Game.kills + '    ·    Barang dikumpulkan: ' + Game.gathered, CFG.canvasWidth / 2, 330, 17, '#fff', 'center');
     this.text('Api dibuat: ' + World.fires.length + '    ·    Shelter: ' + World.shelters.length, CFG.canvasWidth / 2, 362, 17, '#fff', 'center');
     this.text('HP tersisa: ' + fmt(Player.hp) + '    ·    Lapar: ' + fmt(Player.hunger), CFG.canvasWidth / 2, 394, 17, '#fff', 'center');
+    this.text('Beruang Bromo: ' + (Boss.defeated ? 'DIKALAHKAN 🐻' : 'lolos…') + '    ·    Bedeng: ' + Farming.plots.length, CFG.canvasWidth / 2, 416, 15, '#ffd23f', 'center');
     this.bigButton('🌅  LANJUTKAN BERTAHAN', CFG.canvasWidth / 2, 480, 380, 58, 'continue');
     this.bigButton('↻  MAIN LAGI  (R)', CFG.canvasWidth / 2, 556, 380, 58, 'restart');
   },
