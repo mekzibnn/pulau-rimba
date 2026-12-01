@@ -1,0 +1,24 @@
+/* Pulau Rimba — style.css: bingkai halaman di sekitar kanvas game. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #101c10; }
+body {
+  font-family: "Trebuchet MS", Verdana, sans-serif;
+  color: #e8f5d8;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#wrap { text-align: center; padding: 12px; }
+#game {
+  width: min(1280px, 96vw);
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border: 3px solid #2f6d2b;
+  border-radius: 10px;
+  background: #6fae4e;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+  cursor: crosshair;
+}
+#hint { font-size: 14px; opacity: 0.85; margin: 10px 0 0; }
